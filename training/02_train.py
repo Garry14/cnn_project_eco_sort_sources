@@ -132,9 +132,16 @@ def main():
     ap.add_argument("--ft-epochs", type=int, default=12)
     ap.add_argument("--bs", type=int, default=32)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--cw-power", type=float, default=1.0,
+                    help="pangkat class weight: 1 = inversus frekuensi penuh, 0.5 = akar, 0 = tanpa bobot")
+    ap.add_argument("--unfreeze-from", type=int, default=10, help="indeks blok features pertama yang dibuka")
+    ap.add_argument("--label-smoothing", type=float, default=0.1)
+    ap.add_argument("--skip-test", action="store_true",
+                    help="percobaan: hanya laporkan validasi, JANGAN sentuh test set")
     a = ap.parse_args()
 
-    random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
+    random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     res = Path(__file__).parent / "results"; res.mkdir(exist_ok=True)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -149,8 +156,8 @@ def main():
 
     # Class weight (inversus frekuensi, dinormalkan) untuk kelas residu yang sedikit.
     cnt = np.array([sum(r["class"] == c for r in by["train"]) for c in CLASSES], dtype=np.float32)
-    w = torch.tensor(cnt.sum() / (len(CLASSES) * cnt), dtype=torch.float32, device=dev)
-    crit = nn.CrossEntropyLoss(weight=w, label_smoothing=0.1)
+    w = torch.tensor((cnt.sum() / (len(CLASSES) * cnt)) ** a.cw_power, dtype=torch.float32, device=dev)
+    crit = nn.CrossEntropyLoss(weight=w, label_smoothing=a.label_smoothing)
 
     model = models.mobilenet_v2(weights=models.MobileNet_V2_Weights.IMAGENET1K_V1)
     model.classifier[1] = nn.Linear(model.last_channel, len(CLASSES))
@@ -161,19 +168,32 @@ def main():
         p.requires_grad = False
     run_phase(model, model.classifier.parameters(), a.head_epochs, 1e-3, loaders, crit, dev, best, out, "head")
 
-    for p in model.features[10:].parameters():  # blok akhir
+    for p in model.features[a.unfreeze_from:].parameters():  # blok akhir
         p.requires_grad = True
-    params = list(model.features[10:].parameters()) + list(model.classifier.parameters())
+    params = list(model.features[a.unfreeze_from:].parameters()) + list(model.classifier.parameters())
     run_phase(model, params, a.ft_epochs, 1e-4, loaders, crit, dev, best, out, "finetune")
 
-    # --- evaluasi akhir pada test (sekali, dengan bobot terbaik berdasarkan val)
     model.load_state_dict(torch.load(out / "best.pt", map_location=dev))
+    yv0, pv0 = evaluate(model, loaders["val"], dev)
+    vrep = classification_report(yv0, pv0, target_names=CLASSES, output_dict=True, digits=4)
+    (out / "val_metrics.json").write_text(json.dumps(
+        {"args": vars(a), "val_macro_f1": vrep["macro avg"]["f1-score"], "val_accuracy": float((yv0 == pv0).mean()),
+         "val_per_class": {c: vrep[c] for c in CLASSES}}, indent=2), encoding="utf-8")
+    print("VAL macroF1=%.4f acc=%.4f | residu P=%.3f R=%.3f" % (
+        vrep["macro avg"]["f1-score"], float((yv0 == pv0).mean()),
+        vrep["residu"]["precision"], vrep["residu"]["recall"]), flush=True)
+    if a.skip_test:
+        print("--skip-test: test set tidak disentuh.")
+        return
+
+    # --- evaluasi akhir pada test (sekali, dengan bobot terbaik berdasarkan val)
     yt, yp = evaluate(model, loaders["test"], dev)
     rep = classification_report(yt, yp, target_names=CLASSES, output_dict=True, digits=4)
     cm = confusion_matrix(yt, yp)
     metrics = {"best_val_macro_f1": best["f1"], "test_accuracy": float((yt == yp).mean()),
                "test_macro_f1": rep["macro avg"]["f1-score"], "per_class": {c: rep[c] for c in CLASSES},
-               "confusion_matrix": cm.tolist(), "classes": CLASSES, "seed": SEED}
+               "confusion_matrix": cm.tolist(), "classes": CLASSES, "seed": a.seed,
+               "config": {k: v for k, v in vars(a).items() if k in ("cw_power", "unfreeze_from", "label_smoothing", "head_epochs", "ft_epochs")}}
     (res / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     # --- kalibrasi threshold dari VAL, lalu laporkan efeknya di TEST
     yv, pv = probs_of(model, loaders["val"], dev)

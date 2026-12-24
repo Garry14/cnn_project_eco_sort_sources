@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# hasil sync dari space/model, dibuat ulang oleh scripts/sync-model.sh
+model/
