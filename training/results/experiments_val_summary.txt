@@ -1,0 +1,13 @@
+=== A_base: 
+VAL macroF1=0.8742 acc=0.8862 | residu P=0.720 R=0.857
+=== B_cw05: --cw-power 0.5
+VAL macroF1=0.8890 acc=0.9021 | residu P=0.773 R=0.810
+=== C_cw0: --cw-power 0
+VAL macroF1=0.8943 acc=0.9048 | residu P=0.889 R=0.762
+=== D_uf5_cw05_e20: --unfreeze-from 5 --ft-epochs 20 --cw-power 0.5
+VAL macroF1=0.9157 acc=0.9233 | residu P=0.857 R=0.857
+=== E_uf5_cw1_e20: --unfreeze-from 5 --ft-epochs 20
+VAL macroF1=0.8919 acc=0.9074 | residu P=0.692 R=0.857
+=== F_ls0_uf7_cw05: --label-smoothing 0 --unfreeze-from 7 --ft-epochs 20 --cw-power 0.5
+VAL macroF1=0.9074 acc=0.9206 | residu P=0.810 R=0.810
+SELESAI
