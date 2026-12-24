@@ -1,0 +1,84 @@
+{
+  "chosen_from_val": {
+    "threshold": 0.7,
+    "coverage": 0.7513227513227513,
+    "accepted_accuracy": 0.9507042253521126
+  },
+  "val_table": [
+    {
+      "threshold": 0.3,
+      "coverage": 1.0,
+      "accepted_accuracy": 0.8862433862433863
+    },
+    {
+      "threshold": 0.35,
+      "coverage": 0.9920634920634921,
+      "accepted_accuracy": 0.8906666666666667
+    },
+    {
+      "threshold": 0.4,
+      "coverage": 0.9761904761904762,
+      "accepted_accuracy": 0.8943089430894309
+    },
+    {
+      "threshold": 0.45,
+      "coverage": 0.9338624338624338,
+      "accepted_accuracy": 0.9093484419263456
+    },
+    {
+      "threshold": 0.5,
+      "coverage": 0.8968253968253969,
+      "accepted_accuracy": 0.9174041297935103
+    },
+    {
+      "threshold": 0.55,
+      "coverage": 0.8756613756613757,
+      "accepted_accuracy": 0.918429003021148
+    },
+    {
+      "threshold": 0.6,
+      "coverage": 0.8333333333333334,
+      "accepted_accuracy": 0.9396825396825397
+    },
+    {
+      "threshold": 0.65,
+      "coverage": 0.7857142857142857,
+      "accepted_accuracy": 0.9494949494949495
+    },
+    {
+      "threshold": 0.7,
+      "coverage": 0.7513227513227513,
+      "accepted_accuracy": 0.9507042253521126
+    },
+    {
+      "threshold": 0.75,
+      "coverage": 0.6984126984126984,
+      "accepted_accuracy": 0.9696969696969697
+    },
+    {
+      "threshold": 0.8,
+      "coverage": 0.6164021164021164,
+      "accepted_accuracy": 0.9828326180257511
+    },
+    {
+      "threshold": 0.85,
+      "coverage": 0.5291005291005291,
+      "accepted_accuracy": 0.99
+    },
+    {
+      "threshold": 0.9,
+      "coverage": 0.4021164021164021,
+      "accepted_accuracy": 0.993421052631579
+    },
+    {
+      "threshold": 0.95,
+      "coverage": 0.18518518518518517,
+      "accepted_accuracy": 0.9857142857142858
+    }
+  ],
+  "test_at_chosen": {
+    "coverage": 0.7142857142857143,
+    "accepted_accuracy": 0.9777777777777777
+  },
+  "rule": "threshold terendah dengan akurasi prediksi diterima >= 0.95 di val"
+}
